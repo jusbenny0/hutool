@@ -5,6 +5,7 @@ import cn.hutool.core.collection.ListUtil;
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,6 +29,28 @@ public class StrJoinerTest {
 	public void noJoinTest(){
 		final StrJoiner append = StrJoiner.of(",");
 		assertEquals("", append.toString());
+	}
+
+	@Test
+	public void joinExistingContentTest() {
+		final StringWriter writer = new StringWriter();
+		writer.write("alpha");
+
+		assertEquals("alpha,beta", new StrJoiner(writer, ",").append("beta").toString());
+		assertEquals("alpha,beta", new StrJoiner(new StringBuilder("alpha"), ",").append("beta").toString());
+		assertEquals("alpha,beta", new StrJoiner(new StringBuffer("alpha"), ",").append("beta").toString());
+	}
+
+	@Test
+	public void joinAfterTrailingDelimiterTest() {
+		final StringWriter writer = new StringWriter();
+		writer.write("[alpha,");
+
+		assertEquals("[alpha,beta,gamma]", new StrJoiner(new StringBuilder("[alpha,"), ",", "[", "]")
+				.append("beta").append("gamma").toString());
+		assertEquals("[alpha,beta,gamma]", new StrJoiner(writer, ",", "[", "]")
+				.append("beta").append("gamma").toString());
+		assertEquals("[beta]", new StrJoiner(new StringBuilder("["), ",", "[", "]").append("beta").toString());
 	}
 
 	@Test

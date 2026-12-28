@@ -41,6 +41,7 @@ public class StrJoiner implements Appendable, Serializable {
 
 	// appendable中是否包含内容，用于判断增加内容时，是否首先加入分隔符
 	private boolean hasContent;
+	private boolean skipNextDelimiter;
 
 	/**
 	 * 根据已有StrJoiner配置新建一个新的StrJoiner
@@ -120,14 +121,14 @@ public class StrJoiner implements Appendable, Serializable {
 	 */
 	public StrJoiner(Appendable appendable, CharSequence delimiter,
 					 CharSequence prefix, CharSequence suffix) {
+		this.delimiter = delimiter;
+		this.prefix = prefix;
+		this.suffix = suffix;
+
 		if (null != appendable) {
 			this.appendable = appendable;
 			checkHasContent(appendable);
 		}
-
-		this.delimiter = delimiter;
-		this.prefix = prefix;
-		this.suffix = suffix;
 	}
 
 	/**
@@ -402,7 +403,11 @@ public class StrJoiner implements Appendable, Serializable {
 	 */
 	private Appendable prepare() throws IOException {
 		if (hasContent) {
-			this.appendable.append(delimiter);
+			if (skipNextDelimiter) {
+				skipNextDelimiter = false;
+			} else {
+				this.appendable.append(delimiter);
+			}
 		} else {
 			if (null == this.appendable) {
 				this.appendable = new StringBuilder();
@@ -416,21 +421,18 @@ public class StrJoiner implements Appendable, Serializable {
 	}
 
 	/**
-	 * 检查用户传入的{@link Appendable} 是否已经存在内容，而且不能以分隔符结尾
+	 * 检查用户传入的{@link Appendable} 是否已有内容，以及首次追加时是否需要分隔符
 	 *
 	 * @param appendable {@link Appendable}
 	 */
 	private void checkHasContent(Appendable appendable) {
-		if (appendable instanceof CharSequence) {
-			final CharSequence charSequence = (CharSequence) appendable;
-			if (charSequence.length() > 0 && StrUtil.endWith(charSequence, delimiter)) {
-				this.hasContent = true;
-			}
-		} else {
-			final String initStr = appendable.toString();
-			if (StrUtil.isNotEmpty(initStr) && false == StrUtil.endWith(initStr, delimiter)) {
-				this.hasContent = true;
-			}
+		final boolean isCharSequence = appendable instanceof CharSequence;
+		final CharSequence content = isCharSequence ? (CharSequence) appendable : appendable.toString();
+		if (StrUtil.isNotEmpty(content)) {
+			// 无分隔符时保留原有的前缀处理行为
+			this.hasContent = !isCharSequence || StrUtil.isNotEmpty(delimiter);
+			this.skipNextDelimiter = StrUtil.isNotEmpty(delimiter)
+					&& (StrUtil.endWith(content, delimiter) || StrUtil.equals(content, prefix));
 		}
 	}
 }
